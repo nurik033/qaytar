@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qaytar — Nasiya daftari</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#1f6f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Qaytar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  // Sahifa chizilishidan oldin rejimni qo'llash (miltillamasligi uchun)
+  (function () {
+    try { var t = localStorage.getItem('qaytar.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<style>
+  :root, [data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f5f1; --card: #fff; --ink: #1d1d1b; --muted: #75736c; --line: #e6e3da;
+    --accent: #1f6f5c; --accent-soft: #e3f0ec; --red: #b4382b; --red-soft: #f8e6e3;
+    --amber: #a86b00; --amber-soft: #fbf0d9; --radius: 12px;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #151514; --card: #1f1f1d; --ink: #eceae4; --muted: #9a978e; --line: #33322e;
+    --accent: #5fbfa4; --accent-soft: #1d3530; --red: #ef7b6c; --red-soft: #3a2421;
+    --amber: #e0a842; --amber-soft: #3a2f1a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #151514; --card: #1f1f1d; --ink: #eceae4; --muted: #9a978e; --line: #33322e;
+      --accent: #5fbfa4; --accent-soft: #1d3530; --red: #ef7b6c; --red-soft: #3a2421;
+      --amber: #e0a842; --amber-soft: #3a2f1a;
+    }
+  }
+  body { transition: background .2s, color .2s; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 12px; }
+  .chips-label { font-size: 13px; color: var(--muted); margin-right: 2px; }
+  .chips button { padding: 4px 10px; font-size: 13px; border-radius: 99px; }
+  .chips button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+  #themeBtn { font-size: 16px; padding: 5px 10px; line-height: 1.2; }
+  /* Telefon ekranining kesik joylari (iPhone "chelak"i va pastki chiziq) uchun joy */
+  header { padding-top: max(18px, env(safe-area-inset-top)); padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+  main { padding-bottom: max(60px, env(safe-area-inset-bottom)); }
+  .toast { bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)); }
+  input, select, textarea { font-size: 16px; } /* iPhone'da maydonga bosganda kattalashib ketmasligi uchun */
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; color: var(--accent); }
+  .brand span { color: var(--muted); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .value { font-size: 22px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat.red .value { color: var(--red); }
+  .stat.green .value { color: var(--accent); }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input[type=search] { flex: 1; min-width: 200px; }
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; width: 100%; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--red); }
+  button.small { padding: 5px 10px; font-size: 13px; }
+  .toolbar select { width: auto; }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--bg); }
+  .row .name { font-weight: 600; }
+  .row .sub { color: var(--muted); font-size: 13px; }
+  .amount { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+  .amount.debt { color: var(--red); }
+  .amount.zero { color: var(--muted); font-weight: 500; }
+  .amount.credit { color: var(--accent); }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 99px; font-weight: 600; }
+  .badge.overdue { background: var(--red-soft); color: var(--red); }
+  .badge.soon { background: var(--amber-soft); color: var(--amber); }
+  .badge.paid { background: var(--accent-soft); color: var(--accent); }
+  .empty { padding: 40px 20px; text-align: center; color: var(--muted); }
+  dialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; background: var(--card); color: var(--ink); width: min(560px, 94vw); max-height: 90vh; }
+  dialog::backdrop { background: rgba(0,0,0,0.35); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .dlg-head h2 { margin: 0; font-size: 18px; }
+  .dlg-body { padding: 16px 20px; overflow: auto; max-height: calc(90vh - 130px); }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .seg button.on.debt { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 600; }
+  .seg button.on.pay { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .balance-box { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; background: var(--bg); }
+  .balance-box .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tx { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tx:last-child { border-bottom: 0; }
+  .tx .note { font-size: 13px; color: var(--muted); }
+  .x { background: none; border: 0; color: var(--muted); padding: 4px 8px; font-size: 18px; line-height: 1; }
+  .x:hover { color: var(--red); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    header { padding: 14px 16px; }
+    main { padding: 16px; }
+    .brand span { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>Qaytar</h1><span>nasiya daftari</span></div>
+  <div style="display:flex;gap:8px">
+    <button id="themeBtn" class="small" title="Rejimni almashtirish"></button>
+    <button id="menuBtn" class="small">Zaxira</button>
+    <button class="primary" id="addCustomerBtn">+ Mijoz</button>
+  </div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="stat red"><div class="label">Jami qarz</div><div class="value" id="sTotal">0</div></div>
+    <div class="stat"><div class="label">Qarzdorlar</div><div class="value" id="sDebtors">0</div></div>
+    <div class="stat red"><div class="label">Muddati o'tgan</div><div class="value" id="sOverdue">0</div></div>
+    <div class="stat green"><div class="label">Bu oy qaytdi</div><div class="value" id="sMonth">0</div></div>
+  </section>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Ism yoki telefon bo'yicha qidirish…">
+    <select id="filter">
+      <option value="debt">Qarzi borlar</option>
+      <option value="overdue">Muddati o'tganlar</option>
+      <option value="all">Hammasi</option>
+      <option value="paid">To'laganlar</option>
+    </select>
+    <select id="sort">
+      <option value="amount">Summa bo'yicha</option>
+      <option value="recent">Oxirgi amal</option>
+      <option value="name">Ism bo'yicha</option>
+      <option value="due">Muddat bo'yicha</option>
+    </select>
+  </div>
+
+  <div class="list" id="list"></div>
+</main>
+
+<!-- Mijoz qo'shish / tahrirlash -->
+<dialog id="customerDlg">
+  <form method="dialog" id="customerForm">
+    <div class="dlg-head"><h2 id="customerTitle">Yangi mijoz</h2><button type="button" class="x" data-close>×</button></div>
+    <div class="dlg-body">
+      <div class="field"><label>Ism familiya *</label><input name="name" required autocomplete="off"></div>
+      <div class="field"><label>Telefon</label><input name="phone" type="tel" placeholder="+998 90 123 45 67" autocomplete="off"></div>
+      <div class="field"><label>Izoh (manzil va h.k.)</label><input name="note" autocomplete="off"></div>
+    </div>
+    <div class="dlg-foot"><button type="button" data-close>Bekor qilish</button><button class="primary" type="submit">Saqlash</button></div>
+  </form>
+</dialog>
+
+<!-- Amal (nasiya / to'lov) -->
+<dialog id="txDlg">
+  <form method="dialog" id="txForm">
+    <div class="dlg-head"><h2 id="txTitle">Yangi amal</h2><button type="button" class="x" data-close>×</button></div>
+    <div class="dlg-body">
+      <div class="seg">
+        <button type="button" data-kind="debt" class="debt">Nasiya berildi</button>
+        <button type="button" data-kind="pay" class="pay">To'lov qilindi</button>
+      </div>
+      <div class="field"><label>Summa (so'm) *</label><input name="amount" inputmode="numeric" required autocomplete="off" placeholder="0"></div>
+      <div class="two">
+        <div class="field"><label>Sana</label><input name="date" type="date"></div>
+        <div class="field" id="dueField"><label>Qaytarish muddati</label><input name="due" type="date"></div>
+      </div>
+      <div class="chips" id="dueChips">
+        <span class="chips-label">Muddat:</span>
+        <button type="button" data-days="3">3 kun</button>
+        <button type="button" data-days="7">1 hafta</button>
+        <button type="button" data-days="14">2 hafta</button>
+        <button type="button" data-days="30">1 oy</button>
+        <button type="button" data-days="">Muddatsiz</button>
+      </div>
+      <div class="field"><label>Izoh (mahsulot, sabab)</label><input name="note" autocomplete="off" placeholder="Masalan: un 2 qop, yog' 5 l"></div>
+    </div>
+    <div class="dlg-foot"><button type="button" data-close>Bekor qilish</button><button class="primary" type="submit">Saqlash</button></div>
+  </form>
+</dialog>
+
+<!-- Muddatni o'zgartirish -->
+<dialog id="dueDlg">
+  <form method="dialog" id="dueForm">
+    <div class="dlg-head"><h2>Qaytarish muddati</h2><button type="button" class="x" data-close>×</button></div>
+    <div class="dlg-body">
+      <div class="sub" id="dueInfo" style="color:var(--muted);margin-bottom:12px"></div>
+      <div class="field"><label>Yangi muddat</label><input name="due" type="date"></div>
+      <div class="chips" id="dueChips2">
+        <span class="chips-label">Bugundan:</span>
+        <button type="button" data-days="3">3 kun</button>
+        <button type="button" data-days="7">1 hafta</button>
+        <button type="button" data-days="14">2 hafta</button>
+        <button type="button" data-days="30">1 oy</button>
+        <button type="button" data-days="">Muddatsiz</button>
+      </div>
+    </div>
+    <div class="dlg-foot"><button type="button" data-close>Bekor qilish</button><button class="primary" type="submit">Saqlash</button></div>
+  </form>
+</dialog>
+
+<!-- Mijoz tafsilotlari -->
+<dialog id="detailDlg">
+  <div class="dlg-head"><div><h2 id="dName"></h2><div class="sub" id="dPhone" style="color:var(--muted);font-size:13px"></div></div><button type="button" class="x" data-close>×</button></div>
+  <div class="dlg-body">
+    <div class="balance-box"><div style="color:var(--muted);font-size:13px" id="dBalLabel">Qarzi</div><div class="value" id="dBal"></div><div id="dDue" style="margin-top:4px;font-size:13px"></div></div>
+    <div class="actions">
+      <button class="primary" id="dDebt">+ Nasiya</button>
+      <button id="dPay">To'lov qabul qilish</button>
+      <button id="dPayAll">To'liq yopish</button>
+      <button id="dSetDue">Muddat belgilash</button>
+      <a id="dCall" style="display:none"><button type="button">Qo'ng'iroq</button></a>
+      <a id="dSms" style="display:none"><button type="button">Eslatma SMS</button></a>
+    </div>
+    <h3 style="font-size:14px;color:var(--muted);margin:6px 0">Tarix</h3>
+    <div id="dTx"></div>
+  </div>
+  <div class="dlg-foot" style="justify-content:space-between">
+    <button class="danger small" id="dDelete">Mijozni o'chirish</button>
+    <button class="small" id="dEdit">Tahrirlash</button>
+  </div>
+</dialog>
+
+<!-- Zaxira -->
+<dialog id="backupDlg">
+  <div class="dlg-head"><h2>Zaxira nusxa</h2><button type="button" class="x" data-close>×</button></div>
+  <div class="dlg-body">
+    <p style="margin-top:0;color:var(--muted)">Ma'lumotlar shu brauzerda saqlanadi. Yo'qolib qolmasligi uchun vaqti-vaqti bilan faylga yuklab oling.</p>
+    <div class="actions">
+      <button class="primary" id="exportBtn">Faylga yuklab olish (.json)</button>
+      <button id="csvBtn">Excel uchun (.csv)</button>
+      <button id="importBtn">Fayldan tiklash</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'qaytar.v1';
+let db = load();
+let currentId = null;
+let txKind = 'debt';
+let editingCustomer = null;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { customers: [] }; }
+  catch { return { customers: [] }; }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); render(); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => isoLocal(new Date());
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n) => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ') + " so'm";
+const fmtDate = (d) => d ? d.split('-').reverse().join('.') : '';
+const parseAmount = (s) => Number(String(s).replace(/[^\d]/g, '')) || 0;
+
+function balance(c) { return c.tx.reduce((s, t) => s + (t.kind === 'debt' ? t.amount : -t.amount), 0); }
+function lastActivity(c) { return c.tx.reduce((m, t) => (t.date > m ? t.date : m), c.created || ''); }
+// Eng yaqin ochiq muddat: qaytarilmagan nasiyalarning eng eskisi (FIFO)
+function unpaidDebts(c) {
+  let paid = c.tx.filter(t => t.kind === 'pay').reduce((s, t) => s + t.amount, 0);
+  const debts = c.tx.filter(t => t.kind === 'debt').sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+  const open = [];
+  for (const d of debts) {
+    if (paid >= d.amount) { paid -= d.amount; continue; }
+    paid = 0;
+    open.push(d);
+  }
+  return open;
+}
+function openDue(c) {
+  const dues = unpaidDebts(c).map(d => d.due).filter(Boolean).sort();
+  return dues[0] || null;
+}
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoLocal(d); };
+function bindChips(box, input) {
+  const mark = () => box.querySelectorAll('button').forEach(b =>
+    b.classList.toggle('on', b.dataset.days === '' ? !input.value : !!input.value && addDays(+b.dataset.days) === input.value));
+  box.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    input.value = b.dataset.days === '' ? '' : addDays(+b.dataset.days);
+    mark();
+  };
+  input.addEventListener('input', mark);
+  return mark;
+}
+
+// --- Tungi / kunduzgi rejim ---
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_ICON = { auto: '◐ Avto', light: '☀︎ Kunduzgi', dark: '☾ Tungi' };
+function applyTheme(t) {
+  if (t === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  localStorage.setItem('qaytar.theme', t);
+  $('themeBtn').textContent = THEME_ICON[t];
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#1f1f1d' : '#ffffff';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(localStorage.getItem('qaytar.theme') || 'auto'));
+function daysUntil(d) { return Math.round((new Date(d) - new Date(today())) / 86400000); }
+function dueBadge(c) {
+  if (balance(c) <= 0) return balance(c) === 0 && c.tx.length ? '<span class="badge paid">Yopilgan</span>' : '';
+  const due = openDue(c);
+  if (!due) return '';
+  const n = daysUntil(due);
+  if (n < 0) return `<span class="badge overdue">${-n} kun o'tdi</span>`;
+  if (n === 0) return '<span class="badge soon">Bugun</span>';
+  if (n <= 3) return `<span class="badge soon">${n} kun qoldi</span>`;
+  return `<span class="sub">${fmtDate(due)} gacha</span>`;
+}
+
+function render() {
+  const cs = db.customers;
+  const withDebt = cs.filter(c => balance(c) > 0);
+  const overdue = withDebt.filter(c => { const d = openDue(c); return d && daysUntil(d) < 0; });
+  const month = today().slice(0, 7);
+  const monthPaid = cs.flatMap(c => c.tx).filter(t => t.kind === 'pay' && t.date.startsWith(month)).reduce((s, t) => s + t.amount, 0);
+  $('sTotal').textContent = fmt(withDebt.reduce((s, c) => s + balance(c), 0));
+  $('sDebtors').textContent = withDebt.length;
+  $('sOverdue').textContent = overdue.length;
+  $('sMonth').textContent = fmt(monthPaid);
+
+  const q = $('search').value.trim().toLowerCase();
+  const f = $('filter').value, sort = $('sort').value;
+  let rows = cs.filter(c => {
+    if (q && !(c.name.toLowerCase().includes(q) || (c.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')))) return false;
+    const b = balance(c);
+    if (f === 'debt') return b > 0;
+    if (f === 'paid') return b <= 0;
+    if (f === 'overdue') { const d = openDue(c); return b > 0 && d && daysUntil(d) < 0; }
+    return true;
+  });
+  rows.sort({
+    amount: (a, b) => balance(b) - balance(a),
+    recent: (a, b) => lastActivity(b).localeCompare(lastActivity(a)),
+    name: (a, b) => a.name.localeCompare(b.name),
+    due: (a, b) => (openDue(a) || '9999').localeCompare(openDue(b) || '9999'),
+  }[sort]);
+
+  if (!rows.length) {
+    $('list').innerHTML = `<div class="empty">${cs.length ? 'Hech narsa topilmadi.' : 'Hali mijoz yo\'q. <b>+ Mijoz</b> tugmasini bosib boshlang.'}</div>`;
+    return;
+  }
+  $('list').innerHTML = rows.map(c => {
+    const b = balance(c);
+    const cls = b > 0 ? 'debt' : b < 0 ? 'credit' : 'zero';
+    return `<div class="row" data-id="${c.id}">
+      <div><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.phone || '')}${c.phone && c.note ? ' · ' : ''}${esc(c.note || '')}</div></div>
+      <div>${dueBadge(c)}</div>
+      <div class="amount ${cls}">${b < 0 ? '+' + fmt(-b) : fmt(b)}</div>
+    </div>`;
+  }).join('');
+}
+
+function openDetail(id) {
+  currentId = id;
+  const c = db.customers.find(x => x.id === id);
+  if (!c) return;
+  const b = balance(c);
+  $('dName').textContent = c.name;
+  $('dPhone').textContent = [c.phone, c.note].filter(Boolean).join(' · ');
+  $('dBalLabel').textContent = b < 0 ? 'Ortiqcha to\'langan (haqqi)' : 'Qarzi';
+  $('dBal').textContent = fmt(Math.abs(b));
+  $('dBal').style.color = b > 0 ? 'var(--red)' : 'var(--accent)';
+  const due = openDue(c);
+  $('dDue').innerHTML = b > 0
+    ? (due ? `Muddat: <b>${fmtDate(due)}</b> ${daysUntil(due) <= 3 ? dueBadge(c) : `<span style="color:var(--muted)">(${daysUntil(due)} kun qoldi)</span>`}` : '<span style="color:var(--muted)">Muddat belgilanmagan</span>')
+    : dueBadge(c);
+  $('dPayAll').style.display = $('dSetDue').style.display = b > 0 ? '' : 'none';
+  const tel = (c.phone || '').replace(/[^\d+]/g, '');
+  $('dCall').style.display = $('dSms').style.display = tel ? '' : 'none';
+  $('dCall').href = 'tel:' + tel;
+  $('dSms').href = 'sms:' + tel + '?body=' + encodeURIComponent(`Assalomu alaykum, ${c.name}! Sizning nasiya qarzingiz ${fmt(b)}. Iltimos, imkon qadar tezroq qaytaring. Rahmat!`);
+  const txs = [...c.tx].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  const openIds = new Set(unpaidDebts(c).map(d => d.id));
+  $('dTx').innerHTML = txs.length ? txs.map(t => `<div class="tx">
+      <div><div>${t.kind === 'debt' ? 'Nasiya' : 'To\'lov'} · ${fmtDate(t.date)}${
+        openIds.has(t.id) ? ` · <button class="linkbtn" data-due-tx="${t.id}">${t.due ? 'muddat ' + fmtDate(t.due) : 'muddat qo\'yish'}</button>`
+        : t.due ? ` <span class="note">(muddat ${fmtDate(t.due)})</span>` : ''}</div>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}</div>
+      <div class="amount ${t.kind === 'debt' ? 'debt' : 'credit'}">${t.kind === 'debt' ? '+' : '−'}${fmt(t.amount)}</div>
+      <button class="x" title="O'chirish" data-tx="${t.id}">×</button>
+    </div>`).join('') : '<div class="empty" style="padding:20px">Hali amal yo\'q</div>';
+  if (!$('detailDlg').open) $('detailDlg').showModal();
+}
+
+function openTx(kind, preset) {
+  txKind = kind;
+  const f = $('txForm');
+  f.reset();
+  f.date.value = today();
+  if (preset) f.amount.value = preset.toLocaleString('ru-RU').replace(/,/g, ' ');
+  setKind(kind);
+  markTxChips();
+  $('txTitle').textContent = db.customers.find(c => c.id === currentId)?.name || 'Yangi amal';
+  $('txDlg').showModal();
+  f.amount.focus();
+}
+function setKind(k) {
+  txKind = k;
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.kind === k));
+  $('dueField').style.visibility = k === 'debt' ? 'visible' : 'hidden';
+  $('dueChips').style.display = k === 'debt' ? '' : 'none';
+}
+
+// Muddat oynasi: target = 'all' (barcha to'lanmagan nasiyalar) yoki bitta nasiya id si
+let dueTarget = null;
+function openDueDlg(target) {
+  dueTarget = target;
+  const c = db.customers.find(x => x.id === currentId);
+  const f = $('dueForm');
+  if (target === 'all') {
+    const n = unpaidDebts(c).length;
+    $('dueInfo').textContent = `${c.name} — qolgan qarz ${fmt(balance(c))}` + (n > 1 ? ` (${n} ta nasiyaga qo'llanadi)` : '');
+    f.due.value = openDue(c) || '';
+  } else {
+    const t = c.tx.find(x => x.id === target);
+    $('dueInfo').textContent = `${fmtDate(t.date)} dagi nasiya — ${fmt(t.amount)}${t.note ? ' · ' + t.note : ''}`;
+    f.due.value = t.due || '';
+  }
+  markDueChips();
+  $('dueDlg').showModal();
+}
+
+function openCustomerForm(c) {
+  editingCustomer = c || null;
+  const f = $('customerForm');
+  f.reset();
+  $('customerTitle').textContent = c ? 'Mijozni tahrirlash' : 'Yangi mijoz';
+  if (c) { f.name.value = c.name; f.phone.value = c.phone || ''; f.note.value = c.note || ''; }
+  $('customerDlg').showModal();
+  f.name.focus();
+}
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800); }
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// --- Hodisalar ---
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$('addCustomerBtn').onclick = () => openCustomerForm();
+$('menuBtn').onclick = () => $('backupDlg').showModal();
+['search', 'filter', 'sort'].forEach(id => $(id).addEventListener('input', render));
+$('list').onclick = (e) => { const r = e.target.closest('.row'); if (r) openDetail(r.dataset.id); };
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setKind(b.dataset.kind));
+
+$('txForm').amount.addEventListener('input', (e) => {
+  const n = parseAmount(e.target.value);
+  e.target.value = n ? n.toLocaleString('ru-RU').replace(/,/g, ' ') : '';
+});
+
+$('customerForm').onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const data = { name: f.name.value.trim(), phone: f.phone.value.trim(), note: f.note.value.trim() };
+  if (!data.name) return;
+  if (editingCustomer) Object.assign(editingCustomer, data);
+  else { const c = { id: uid(), created: today(), tx: [], ...data }; db.customers.push(c); currentId = c.id; }
+  save();
+  $('customerDlg').close();
+  toast(editingCustomer ? 'Saqlandi' : 'Mijoz qo\'shildi');
+  if (editingCustomer) openDetail(editingCustomer.id);
+  else { openDetail(currentId); openTx('debt'); }
+};
+
+$('txForm').onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const amount = parseAmount(f.amount.value);
+  if (!amount) { f.amount.focus(); return; }
+  const c = db.customers.find(x => x.id === currentId);
+  c.tx.push({ id: uid(), ts: Date.now(), kind: txKind, amount, date: f.date.value || today(), due: txKind === 'debt' ? (f.due.value || null) : null, note: f.note.value.trim() });
+  save();
+  $('txDlg').close();
+  openDetail(currentId);
+  toast(txKind === 'debt' ? 'Nasiya yozildi' : 'To\'lov qabul qilindi');
+};
+
+const markTxChips = bindChips($('dueChips'), $('txForm').due);
+const markDueChips = bindChips($('dueChips2'), $('dueForm').due);
+$('dSetDue').onclick = () => openDueDlg('all');
+$('dueForm').onsubmit = (e) => {
+  e.preventDefault();
+  const due = e.target.due.value || null;
+  const c = db.customers.find(x => x.id === currentId);
+  const targets = dueTarget === 'all' ? unpaidDebts(c) : c.tx.filter(t => t.id === dueTarget);
+  targets.forEach(t => { t.due = due; });
+  save();
+  $('dueDlg').close();
+  openDetail(currentId);
+  toast(due ? `Muddat: ${fmtDate(due)}` : 'Muddat olib tashlandi');
+};
+$('themeBtn').onclick = () => {
+  const cur = localStorage.getItem('qaytar.theme') || 'auto';
+  applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+};
+applyTheme(localStorage.getItem('qaytar.theme') || 'auto');
+
+$('dDebt').onclick = () => openTx('debt');
+$('dPay').onclick = () => openTx('pay');
+$('dPayAll').onclick = () => openTx('pay', balance(db.customers.find(c => c.id === currentId)));
+$('dEdit').onclick = () => openCustomerForm(db.customers.find(c => c.id === currentId));
+$('dDelete').onclick = () => {
+  const c = db.customers.find(x => x.id === currentId);
+  if (!confirm(`"${c.name}" va uning butun tarixi o'chirilsinmi?`)) return;
+  db.customers = db.customers.filter(x => x.id !== currentId);
+  save(); $('detailDlg').close(); toast('O\'chirildi');
+};
+$('dTx').onclick = (e) => {
+  if (e.target.dataset.dueTx) return openDueDlg(e.target.dataset.dueTx);
+  const id = e.target.dataset.tx; if (!id) return;
+  if (!confirm('Bu amal o\'chirilsinmi?')) return;
+  const c = db.customers.find(x => x.id === currentId);
+  c.tx = c.tx.filter(t => t.id !== id);
+  save(); openDetail(currentId);
+};
+
+$('exportBtn').onclick = () => download(`qaytar-zaxira-${today()}.json`, JSON.stringify(db, null, 2), 'application/json');
+$('csvBtn').onclick = () => {
+  const lines = [['Mijoz', 'Telefon', 'Turi', 'Summa', 'Sana', 'Muddat', 'Izoh']];
+  db.customers.forEach(c => c.tx.forEach(t => lines.push([c.name, c.phone, t.kind === 'debt' ? 'Nasiya' : "To'lov", t.amount, t.date, t.due || '', t.note])));
+  const csv = '﻿' + lines.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+  download(`qaytar-${today()}.csv`, csv, 'text/csv');
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.customers)) throw new Error();
+    if (!confirm(`${data.customers.length} ta mijoz tiklanadi. Hozirgi ma'lumotlar almashtiriladi. Davom etilsinmi?`)) return;
+    db = data; save(); $('backupDlg').close(); toast('Tiklandi');
+  } catch { alert('Fayl noto\'g\'ri formatda.'); }
+  e.target.value = '';
+};
+
+render();
+
+// --- Telefonga o'rnatish (PWA) ---
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// Brauzerdan ma'lumotlarni o'zi tozalab yubormaslikni so'rash
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
