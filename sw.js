@@ -1,7 +1,7 @@
 // Qaytar — oflayn ishlash uchun service worker.
 // Ilovani yangilaganda VERSION ni oshiring, shunda telefonlar yangi nusxani oladi.
-const VERSION = 'qaytar-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
+const VERSION = 'qaytar-v23';
+const FILES = ['./', './index.html', './i18n.js', './stats.js', './sale.js', './tgbot.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

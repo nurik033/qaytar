@@ -2,7 +2,7 @@
 
 ## 1. Internetga joylash (bir marta)
 
-Butun `qaytar` papkasini (index.html, sw.js, manifest.webmanifest, icons) bepul hostingga yuklang:
+Butun `qaytar` papkasini (index.html, i18n.js, stats.js, sale.js, tgbot.js, sw.js, manifest.webmanifest, icons) bepul hostingga yuklang:
 
 - **Netlify Drop** — https://app.netlify.com/drop sahifasiga papkani sudrab tashlang. Sayt o'chib ketmasligi uchun bepul hisob oching.
 - yoki **GitHub Pages** — bepul GitHub hisobi kerak.
