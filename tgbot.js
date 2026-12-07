@@ -122,15 +122,31 @@ const QAYTAR_BOT_SERVER = 'https://qaytar-bot.temirovn309.workers.dev';
   window.qaytarTgDaily = () => daily(false);
 
   // ---------- Umumiy botga ulash ----------
-  async function startLink() {
-    stopLink();
+  // Telefonda ishonchli bo'lishi uchun: ulash havolasi OLDINDAN tayyorlanadi va oddiy havola (<a>) bo'lib turadi —
+  // foydalanuvchi bosganda brauzer uni bloklamaydi. Kutish holati xotirada saqlanadi: ilova Telegram'ga o'tganda
+  // yopilib qolsa ham, qayta ochilganda ulanish davom etadi.
+  const LINK_KEY = 'qaytar.tgLink';
+  let prepared = null, prepErr = null, preparing = false;
+  function saveLinking() {
+    if (linking) localStorage.setItem(LINK_KEY, JSON.stringify({ code: linking.code, url: linking.url, bot: linking.bot, until: linking.until }));
+    else localStorage.removeItem(LINK_KEY);
+  }
+  async function prepare(force) {
+    if (preparing || (!force && prepared && prepared.until - Date.now() > 60000)) return;
+    preparing = true; prepErr = null;
     try {
       const r = await server('/link/new', {});
-      linking = { code: r.code, url: r.url, bot: r.bot, until: Date.now() + (r.ttl || 600) * 1000 };
-      draw();
-      window.open(r.url, '_blank', 'noopener');
-      linking.timer = setInterval(pollLink, 2000);
-    } catch (e) { linking = null; draw(); toast(errText(e)); }
+      prepared = { code: r.code, url: r.url, bot: r.bot, until: Date.now() + (r.ttl || 600) * 1000 };
+    } catch (e) { prepared = null; prepErr = e; }
+    finally { preparing = false; draw(); }
+  }
+  function beginWaiting(p) {
+    stopLink(true);
+    linking = { ...p };
+    prepared = null;
+    saveLinking();
+    linking.timer = setInterval(pollLink, 2000);
+    draw();
   }
   async function pollLink() {
     if (!linking || linking.polling) return;
@@ -147,7 +163,19 @@ const QAYTAR_BOT_SERVER = 'https://qaytar-bot.temirovn309.workers.dev';
     } catch (e) { if (e.code === 410) { stopLink(); toast(tr('tg.linkExpired')); } }
     finally { if (linking) linking.polling = false; }
   }
-  function stopLink() { if (linking && linking.timer) clearInterval(linking.timer); linking = null; draw(); }
+  function stopLink(quiet) {
+    if (linking && linking.timer) clearInterval(linking.timer);
+    linking = null; saveLinking();
+    if (!quiet) draw();
+  }
+  // Ilova qayta ochilganda — tugallanmagan ulanishni davom ettirish
+  (function resume() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LINK_KEY) || 'null');
+      if (saved && saved.until > Date.now() && !cfg() && SERVER) { linking = saved; linking.timer = setInterval(pollLink, 2000); setTimeout(pollLink, 300); }
+      else localStorage.removeItem(LINK_KEY);
+    } catch (e) { localStorage.removeItem(LINK_KEY); }
+  })();
 
   // ---------- O'z boti (zaxira rejim) ----------
   async function connectOwn() {
@@ -220,14 +248,25 @@ const QAYTAR_BOT_SERVER = 'https://qaytar-bot.temirovn309.workers.dev';
       return;
     }
     if (SERVER) {
-      body.innerHTML = linking ? `
-        <div class="tg-wait"><span class="spin" aria-hidden="true"></span><span>${tr('tg.waiting')}</span></div>
-        <div class="actions" style="margin:0">
-          <a class="btn-link primary" href="${h(linking.url)}" target="_blank" rel="noopener">${tr('tg.openTelegram')}</a>
-          <button type="button" id="tgCancel">${tr('btn.cancel')}</button>
-        </div>` : `
+      if (linking) {
+        body.innerHTML = `
+          <div class="tg-wait"><span class="spin" aria-hidden="true"></span><span>${tr('tg.waiting')}</span></div>
+          <div class="actions" style="margin:0">
+            <a class="btn-link primary" href="${h(linking.url)}" target="_blank" rel="noopener">${tr('tg.openTelegram')}</a>
+            <button type="button" id="tgCancel">${tr('btn.cancel')}</button>
+          </div>`;
+        return;
+      }
+      if (!prepared && !prepErr && !preparing) prepare();
+      if (prepared && prepared.until - Date.now() < 60000) prepare(true);
+      body.innerHTML = `
         <p>${tr('tg.sharedIntro')}</p>
-        <div class="actions" style="margin:0"><button type="button" class="primary" id="tgLink">${tr('tg.linkBtn')}</button></div>
+        ${prepErr ? `<div class="warn bad">${h(errText(prepErr))}</div>` : ''}
+        <div class="actions" style="margin:0">
+          ${prepared ? `<a class="btn-link primary" id="tgLinkA" href="${h(prepared.url)}" target="_blank" rel="noopener">${tr('tg.linkBtn')}</a>`
+            : prepErr ? `<button type="button" class="primary" id="tgLink">${tr('tg.retry')}</button>`
+            : `<button type="button" class="primary" disabled><span class="spin" aria-hidden="true"></span> ${tr('tg.preparing')}</button>`}
+        </div>
         <p class="si-note-muted">${tr('tg.privacyShared')}</p>`;
       return;
     }
@@ -245,10 +284,16 @@ const QAYTAR_BOT_SERVER = 'https://qaytar-bot.temirovn309.workers.dev';
       <p class="si-note-muted">${tr('tg.privacy')}</p>`;
   }
   window.qaytarTgDraw = draw;
+  document.addEventListener('toggle', (e) => {
+    if (e.target.matches && e.target.matches('.set-item[data-set="tg"]') && e.target.open && SERVER && !cfg() && !linking) prepare();
+  }, true);
 
   document.addEventListener('click', (e) => {
+    // Havola bosildi — Telegram ochiladi (brauzerning o'zi), biz esa javobni kutamiz
+    const a = e.target.closest('#tgLinkA');
+    if (a && prepared) { beginWaiting(prepared); return; }
     const t = e.target.closest('button'); if (!t || !t.id || !t.id.startsWith('tg')) return;
-    if (t.id === 'tgLink' || t.id === 'tgRelink') { if (t.id === 'tgRelink') setCfg(null); if (SERVER) startLink(); else draw(); }
+    if (t.id === 'tgLink' || t.id === 'tgRelink') { if (t.id === 'tgRelink') setCfg(null); prepErr = null; if (SERVER) prepare(true); else draw(); }
     if (t.id === 'tgCancel') stopLink();
     if (t.id === 'tgConnect') connectOwn();
     if (t.id === 'tgTest') send(tr('tg.testMsg'), { queue: false }).then(() => toast(tr('tg.sent'))).catch(err => toast(errText(err)));

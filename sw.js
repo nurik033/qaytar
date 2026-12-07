@@ -1,6 +1,6 @@
 // Qaytar — oflayn ishlash uchun service worker.
 // Ilovani yangilaganda VERSION ni oshiring, shunda telefonlar yangi nusxani oladi.
-const VERSION = 'qaytar-v23';
+const VERSION = 'qaytar-v26';
 const FILES = ['./', './index.html', './i18n.js', './stats.js', './sale.js', './tgbot.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,7 +19,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // cache: 'no-cache' — GitHub'ning 10 daqiqalik keshini chetlab, yangi versiyani darhol olish
+    (e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request, { cache: 'no-cache' }))
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
         return res;

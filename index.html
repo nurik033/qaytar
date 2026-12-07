@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Qaytar — Nasiya daftari</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -12,13 +12,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Qaytar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="i18n.js"></script>
+<script src="i18n.js?v=26"></script>
 <script>
   // Sahifa chizilishidan oldin rejimni qo'llash (miltillamasligi uchun)
   (function () {
     try { var t = localStorage.getItem('qaytar.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
     try { if (localStorage.getItem('qaytar.style') !== 'flat') document.documentElement.classList.add('glass'); } catch (e) {}
-    try { if (localStorage.getItem('qaytar.pin')) document.documentElement.classList.add('locked'); } catch (e) {}
+    try {
+      if (localStorage.getItem('qaytar.pin')) {
+        var la = localStorage.getItem('qaytar.lockAfter'); la = la === null ? 1 : +la;
+        var ua = +localStorage.getItem('qaytar.unlockedAt') || 0;
+        if (!(la > 0 && Date.now() - ua < la * 60000)) document.documentElement.classList.add('locked');
+      }
+    } catch (e) {}
   })();
 </script>
 <style>
@@ -751,6 +757,29 @@
   .btn-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--ink); }
   .btn-link.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   html.glass .btn-link { border-radius: 14px; }
+
+  /* ===== Klaviatura: oynalar klaviatura ustida turadi ===== */
+  /* Oyna — ustun: sarlavha va tugmalar joyida, o'rtasi suriladi */
+  dialog[open]:not(#photoDlg) { display: flex; flex-direction: column; overflow: hidden; }
+  dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  dialog .dlg-head, dialog .dlg-foot { flex: none; }
+  dialog .dlg-body { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding: 24px 0; }
+  @media (max-width: 720px) {
+    /* --kb: klaviatura balandligi, --vvh: ko'rinib turgan qism balandligi (JS o'lchaydi) */
+    dialog:not(#photoDlg) { margin-bottom: var(--kb, 0px); max-height: calc(var(--vvh, 100vh) - max(8px, env(safe-area-inset-top))); transition: margin-bottom .18s ease-out, max-height .18s ease-out; }
+    html.kb-open dialog:not(#photoDlg) .dlg-foot { padding-bottom: 10px; }
+    html.kb-open dialog:not(#photoDlg) .dlg-head { padding-top: 14px; }
+    html.kb-open dialog:not(#photoDlg) .dlg-head::before { display: none; }
+    html.kb-open .bottom-nav, html.kb-open .fab, html.kb-open .sale-bar { display: none !important; }
+  }
+
+  /* Do'kon bo'limidagi qatorlar — Sozlamalar ro'yxati bilan bir xil ko'rinish */
+  .set-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 10px; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; font: inherit; }
+  .set-row:hover { background: var(--bg); }
+  .set-row + .set-row { border-top: 1px solid var(--line); }
+  .shop-group { margin-bottom: 18px; }
+  html.glass .set-row { background: none !important; border-color: transparent; }
+  html.glass .set-row:hover { background: var(--glass-soft) !important; }
 </style>
 </head>
 <body>
@@ -1081,10 +1110,10 @@
       <span class="shop-card-txt"><b id="shopCardName"></b><small id="shopCardSub"></small></span>
       <span class="si-chev"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
     </button>
-    <div class="set-sec">
-      <h3 data-i18n="p.title">Mahsulotlar</h3>
-      <p id="prodCount">Nasiya yozishda tanlanadigan mahsulotlar va narxlari.</p>
-      <button id="openProducts" data-i18n="prod.open">Mahsulotlar ro'yxati</button>
+    <div class="set-group shop-group">
+      <button type="button" class="set-row" id="openProducts">
+        <span class="si-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span><span class="si-label" data-i18n="p.title">Mahsulotlar</span><span class="si-val" id="prodCount"></span><span class="si-chev"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+      </button>
     </div>
     <details class="set-wrap" id="setWrap">
     <summary class="side-title"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="set.title">Sozlamalar</span><span class="si-chev"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
@@ -1125,6 +1154,17 @@
         <button id="pinChange" data-i18n="pin.change">PINni o'zgartirish</button>
         <button id="pinRemove" class="danger" data-i18n="pin.remove">PINni o'chirish</button>
         <button id="lockNow" data-i18n="pin.lockNow">Hozir qulflash</button>
+      </div>
+      <div class="field" id="lockAfterRow" style="margin:12px 0 0">
+        <label for="lockAfterSel" data-i18n="lock.after">Qayta qulflash</label>
+        <select id="lockAfterSel">
+          <option value="0" data-i18n="lock.after.0">Har safar ochilganda</option>
+          <option value="1" data-i18n="lock.after.1">1 daqiqadan keyin</option>
+          <option value="5" data-i18n="lock.after.5">5 daqiqadan keyin</option>
+          <option value="15" data-i18n="lock.after.15">15 daqiqadan keyin</option>
+          <option value="60" data-i18n="lock.after.60">1 soatdan keyin</option>
+          <option value="240" data-i18n="lock.after.240">4 soatdan keyin</option>
+        </select>
       </div>
         </div>
       </details>
@@ -1435,6 +1475,33 @@ function planHistHtml(t, left) {
       <div class="note">${tr('plan.base')}: ${fmt(t.plan.base)}${t.plan.markup ? ' · ' + tr('plan.markup') + ': +' + fmt(t.plan.markup) : ''}${t.plan.down ? ' · ' + tr('plan.down') + ': ' + fmt(t.plan.down) : ''}</div>
     </details>`;
 }
+
+// --- Klaviatura (ayniqsa iPhone): ko'rinib turgan qismni o'lchab, oynalarni klaviatura ustiga ko'taramiz ---
+(function () {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    if (!vv) return;
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    root.style.setProperty('--kb', kb + 'px');
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    root.classList.toggle('kb-open', kb > 120);
+  };
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+  if (vv) { vv.addEventListener('resize', schedule); vv.addEventListener('scroll', schedule); update(); }
+  // Bosilgan maydon klaviatura ochilgach ko'rinadigan joyga suriladi
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select')) return;
+    const center = () => { try { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }); } catch (x) { el.scrollIntoView(); } };
+    setTimeout(center, 320);   // klaviatura animatsiyasidan keyin
+    setTimeout(center, 650);   // iOS ba'zan kechroq o'lchamni o'zgartiradi
+  });
+  // Klaviatura yopilganda (yozish tugaganda) sahifa siljib qolmasin
+  document.addEventListener('focusout', () => setTimeout(schedule, 100));
+})();
 // --- Mijoz rasmi (avatar) ---
 const AV_COLORS = ['#1f6f5c', '#2a6fb0', '#8a4fb5', '#b5562a', '#a8326e', '#3d7a2a', '#6a5acd', '#b08a1f'];
 function initials(name) {
@@ -2022,15 +2089,15 @@ $('setWrap').open = localStorage.getItem('qaytar.setOpen') === '1';
 $('setWrap').addEventListener('toggle', () => localStorage.setItem('qaytar.setOpen', $('setWrap').open ? '1' : '0'));
 function refreshSettings() {
   drawShopCard();
-  $('prodCount').textContent = db.products.length
-    ? tr('prod.descN', { n: db.products.length })
-    : tr('prod.descEmpty');
+  $('prodCount').textContent = db.products.length ? tr('prod.count', { n: db.products.length }) : tr('prod.none');
   const has = !!localStorage.getItem(PIN_KEY);
   $('pinStatus').textContent = has
     ? tr('pin.on')
     : tr('pin.off');
   $('pinSet').hidden = has;
   $('pinChange').hidden = $('pinRemove').hidden = $('lockNow').hidden = !has;
+  $('lockAfterRow').hidden = !has;
+  { const v = localStorage.getItem('qaytar.lockAfter'); $('lockAfterSel').value = v === null ? '1' : v; }
   // Biometrik bo'lim: faqat qurilma qo'llasa ko'rinadi; PIN zaxira yo'l sifatida majburiy
   bioSupported().then(ok => {
     $('bioSec').hidden = !ok;
@@ -2326,7 +2393,9 @@ $('rShare').onclick = () => navigator.share({ text: $('rText').value }).catch(()
 
 // --- PIN-kod qulfi ---
 const PIN_KEY = 'qaytar.pin';
-const LOCK_AFTER_MS = 60 * 1000;
+// Qulflash vaqti (daqiqa): 0 — har safar; standart 1 daqiqa
+const lockAfterMs = () => { const v = localStorage.getItem('qaytar.lockAfter'); return (v === null ? 1 : +v) * 60000; };
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let pinBuf = '', hiddenAt = 0, pinMode = 'set';
 async function hashPin(pin, salt) {
   const data = new TextEncoder().encode(salt + ':' + pin);
@@ -2346,6 +2415,7 @@ async function storePin(pin) {
 }
 function lockApp() {
   if (!localStorage.getItem(PIN_KEY)) return;
+  localStorage.removeItem('qaytar.unlockedAt');
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   closeSidebar();
   document.documentElement.classList.add('locked');
@@ -2354,6 +2424,7 @@ function lockApp() {
 }
 function unlockApp() {
   document.documentElement.classList.remove('locked');
+  localStorage.setItem('qaytar.unlockedAt', String(Date.now()));
   pinBuf = ''; drawDots(); render();
   if (window.qaytarTgDaily) setTimeout(window.qaytarTgDaily, 300);
 }
@@ -2414,7 +2485,7 @@ function prepareBioUnlock(auto) {
   const on = bioEnabled();
   $('bioUnlock').hidden = !on;
   if (on) $('lockHint').textContent = tr('lock.enterBio');
-  if (on && auto && !document.hidden) bioUnlock(); // ba'zi telefonlar tugma bosilmaguncha ruxsat bermaydi — unda tugma qoladi
+  if (on && auto && !document.hidden && !IS_IOS) bioUnlock(); // ba'zi telefonlar tugma bosilmaguncha ruxsat bermaydi — unda tugma qoladi
 }
 $('bioUnlock').onclick = bioUnlock;
 $('bioOn').onclick = enableBio;
@@ -2452,8 +2523,10 @@ function forgotPin() {
   localStorage.removeItem(KEY); localStorage.removeItem(PIN_KEY); localStorage.removeItem(BIO_KEY); location.reload();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS) lockApp();
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    if (!document.documentElement.classList.contains('locked') && localStorage.getItem(PIN_KEY)) localStorage.setItem('qaytar.unlockedAt', String(hiddenAt));
+  } else if (hiddenAt && Date.now() - hiddenAt >= lockAfterMs()) lockApp();
 });
 function openPinDlg(mode) {
   pinMode = mode;
@@ -2468,6 +2541,7 @@ $('pinSet').onclick = () => openPinDlg('set');
 $('pinChange').onclick = () => openPinDlg('change');
 $('pinRemove').onclick = () => openPinDlg('remove');
 $('lockNow').onclick = lockApp;
+$('lockAfterSel').onchange = (e) => { localStorage.setItem('qaytar.lockAfter', e.target.value); localStorage.setItem('qaytar.unlockedAt', String(Date.now())); toast(tr('t.saved')); refreshSettings(); };
 $('pinForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, err = (m) => { $('pinErr').textContent = m; $('pinErr').hidden = false; };
@@ -2537,8 +2611,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Brauzerdan ma'lumotlarni o'zi tozalab yubormaslikni so'rash
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
-<script src="stats.js"></script>
-<script src="sale.js"></script>
-<script src="tgbot.js"></script>
+<script src="stats.js?v=26"></script>
+<script src="sale.js?v=26"></script>
+<script src="tgbot.js?v=26"></script>
 </body>
 </html>
