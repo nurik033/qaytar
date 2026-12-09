@@ -158,6 +158,7 @@ const QAYTAR_BOT_SERVER = 'https://qaytar-bot.temirovn309.workers.dev';
         const bot = r.bot || linking.bot;
         stopLink();
         setCfg({ mode: 'shared', key: r.key, bot, chatName: r.name || '', actions: true, daily: true });
+        if (window.qaytarSyncStart) window.qaytarSyncStart();   // ulandi — daftar sinxronlana boshlaydi
         toast(tr('tg.on')); draw(); try { refreshSettingValues(); } catch (x) {}
       }
     } catch (e) { if (e.code === 410) { stopLink(); toast(tr('tg.linkExpired')); } }
