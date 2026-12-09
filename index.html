@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Qaytar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="i18n.js?v=33"></script>
+<script src="i18n.js?v=34"></script>
 <script>
   // Sahifa chizilishidan oldin rejimni qo'llash (miltillamasligi uchun)
   (function () {
@@ -861,6 +861,13 @@
   .cur-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .cur-seg button.on small { color: inherit; }
   .cur-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+  /* Telegram ichida: bulut holati */
+  .cloud-stat { display: grid; gap: 2px; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 13px; }
+  .cloud-stat b { font-size: 14px; }
+  .cloud-stat small { color: var(--muted); font-size: 12px; }
+  .cloud-stat.err, .cloud-stat.big { background: color-mix(in srgb, var(--red) 10%, transparent); }
+  .cloud-stat.err span, .cloud-stat.big span { color: var(--red); }
 </style>
 </head>
 <body>
@@ -1355,6 +1362,7 @@ function save() {
   if (window.qaytarAfterSave) window.qaytarAfterSave();
   if (window.qaytarSaleRefresh) window.qaytarSaleRefresh();
   if (window.qaytarPayRefresh) window.qaytarPayRefresh();
+  if (window.qaytarCloudSave) window.qaytarCloudSave();
   return true;
 }
 
@@ -2205,6 +2213,7 @@ function refreshSettingValues() {
   $('valBackup').textContent = last ? fmtDate(last) : tr('bk.none');
   $('bkLast').textContent = tr('bk.last', { d: last ? fmtDate(last) : tr('bk.never') });
   if (window.qaytarTgDraw) window.qaytarTgDraw();
+  if (window.qaytarCloudDraw) window.qaytarCloudDraw();
 }
 // Bir vaqtda faqat bitta bo'lim ochiq tursin (eski brauzerlar uchun ham)
 document.querySelectorAll('.set-item').forEach(d => d.addEventListener('toggle', () => {
@@ -2747,9 +2756,10 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Brauzerdan ma'lumotlarni o'zi tozalab yubormaslikni so'rash
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
-<script src="stats.js?v=33"></script>
-<script src="sale.js?v=33"></script>
-<script src="pay.js?v=33"></script>
-<script src="tgbot.js?v=33"></script>
+<script src="stats.js?v=34"></script>
+<script src="sale.js?v=34"></script>
+<script src="pay.js?v=34"></script>
+<script src="tgbot.js?v=34"></script>
+<script src="tg.js?v=34"></script>
 </body>
 </html>
