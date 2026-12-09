@@ -214,7 +214,7 @@
     v.addEventListener('input', (e) => {
       if (e.target.id === 'saleCustSearch') { S.cq = e.target.value; renderCustList(); }
       if (e.target.id === 'saleProdSearch') { S.q = e.target.value; renderProds(); }
-      if (e.target.id === 'sqPrice') { const n = parseAmount(e.target.value); e.target.value = n ? fmtNum(n) : ''; }
+      if (e.target.id === 'sqPrice') e.target.value = liveMoney(e.target.value);
     });
     v.addEventListener('change', (e) => {
       if (e.target.id === 'saleDueSel') { if (e.target.value) { S.due = e.target.value; localStorage.setItem('qaytar.saleDue', S.due); } renderCart(); return; }

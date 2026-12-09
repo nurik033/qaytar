@@ -289,9 +289,9 @@
   // ---------- Hodisalar ----------
   // Sahifalar: 'home' (asosiy ro'yxat), 'sale' (nasiya savdo), 'stats'.
   // Manzildagi #sale / #stats orqali telefonning "orqaga" tugmasi ham ishlaydi.
-  const VIEWS = { home: () => document.querySelector('main'), sale: () => $('saleView'), stats: () => $('statsView') };
+  const VIEWS = { home: () => document.querySelector('main'), sale: () => $('saleView'), stats: () => $('statsView'), pay: () => $('payView') };
   const visible = () => !$('statsView').hidden;
-  const fromHash = () => ({ '#stats': 'stats', '#sale': 'sale' }[location.hash] || 'home');
+  const fromHash = () => ({ '#stats': 'stats', '#sale': 'sale', '#pay': 'pay' }[location.hash] || 'home');
   function showView(v) {
     if (!VIEWS[v]) v = 'home';
     document.body.dataset.view = v;
@@ -304,6 +304,7 @@
     window.scrollTo(0, 0);
     if (v === 'stats') draw();
     if (v === 'sale' && window.qaytarSale) window.qaytarSale.show();
+    if (v === 'pay' && window.qaytarPay) window.qaytarPay.show();
   }
   function go(v) {
     closeSidebar();

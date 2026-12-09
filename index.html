@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Qaytar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=33"></script>
 <script>
   // Sahifa chizilishidan oldin rejimni qo'llash (miltillamasligi uchun)
   (function () {
@@ -213,7 +213,7 @@
   #statsView .viz-card { background: var(--card); }
   #statsView .kpi { background: var(--card); border: 1px solid var(--line); }
   /* Pastki menyu */
-  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-template-columns: repeat(3, 1fr);
+  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-template-columns: repeat(4, 1fr);
     background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .bottom-nav button { border: 0; border-radius: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px;
     padding: 9px 0 8px; font-size: 12px; font-weight: 600; position: relative; }
@@ -222,7 +222,7 @@
   .bottom-nav button.on::before { content: ""; position: absolute; top: 0; left: 50%; width: 36px; height: 3px; margin-left: -18px; border-radius: 0 0 3px 3px; background: var(--accent); }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
-  html.locked .bottom-nav, html.locked #statsView { visibility: hidden; }
+  html.locked .bottom-nav, html.locked #statsView, html.locked #payView { visibility: hidden; }
   @media (min-width: 1100px) { .bottom-nav { left: 320px; } }
   .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
   .kpi { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
@@ -363,7 +363,7 @@
     width: 56px; height: 56px; border-radius: 16px; border: 0; background: var(--accent); display: none; align-items: center; justify-content: center;
     box-shadow: 0 6px 16px rgba(0,0,0,.22), 0 2px 4px rgba(0,0,0,.12); }
   .fab .ico { width: 26px; height: 26px; }
-  body[data-view="stats"] .fab, body[data-view="sale"] .fab, html.locked .fab { display: none !important; }
+  body[data-view="stats"] .fab, body[data-view="sale"] .fab, body[data-view="pay"] .fab, html.locked .fab { display: none !important; }
   /* Telefonda oynalar pastdan chiqadi (iOS / Android "bottom sheet") */
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
   @media (max-width: 720px) {
@@ -823,6 +823,44 @@
   .recent-amt { text-align: right; color: var(--red); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .recent-amt small { display: block; color: var(--amber); font-size: 11px; font-weight: 600; }
   .recent-more { width: 100%; margin-top: 8px; }
+
+  /* To'lovlar jadvali */
+  #payView { max-width: 900px; margin: 0 auto; padding: 20px 24px 24px; }
+  #payView .kpi { background: var(--card); border: 1px solid var(--line); }
+  #payView .kpi .value { font-size: 18px; white-space: nowrap; }
+  #payF { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  #payF button { flex: none; }
+  .pay-day { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 6px 14px; margin-bottom: 12px; }
+  .pay-day-head { display: flex; align-items: center; gap: 8px; padding: 8px 0 6px; border-bottom: 1px solid var(--line); }
+  .pay-day-head h3 { margin: 0; font-size: 16px; flex: 1; min-width: 0; line-height: 1.2; }
+  .pay-day-head h3 small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  #payView .kpis .kpi .value { font-size: clamp(13px, 3.9vw, 18px); overflow: hidden; text-overflow: ellipsis; }
+  #payView .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .pay-day-sum { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pay-day.is-late .pay-day-head h3, .pay-day.is-late .pay-day-sum { color: var(--red); }
+  .pay-tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+  .pay-tag.today { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .pay-tag.soon { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+  .pay-tag.late { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+  .pay-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none !important; text-align: left; }
+  .pay-row:last-child { border-bottom: 0; }
+  .pay-main { flex: 1; min-width: 0; }
+  .pay-main b, .pay-main small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pay-main small { color: var(--muted); font-size: 12px; }
+  .pay-amt { text-align: right; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pay-amt small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+  .is-late .pay-amt { color: var(--red); }
+  .bottom-nav span { font-size: 11px; white-space: nowrap; }
+  @media (max-width: 700px) { #payView { padding: 16px 16px 20px; } #payView .kpis { gap: 8px; } #payView .kpi { padding: 10px; } #payView .kpi .value { font-size: 15px; } #payView .kpi .label { font-size: 10px; } }
+
+  /* Valyuta tanlovi */
+  .cur-seg { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .cur-seg button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; text-align: left; }
+  .cur-seg button b { min-width: 40px; font-variant-numeric: tabular-nums; }
+  .cur-seg button small { color: var(--muted); font-size: 13px; }
+  .cur-seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .cur-seg button.on small { color: inherit; }
+  .cur-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -879,10 +917,14 @@
 <!-- Nasiya savdo sahifasi (sale.js to'ldiradi) -->
 <section id="saleView" class="view" hidden></section>
 
+<!-- To'lovlar jadvali (pay.js to'ldiradi) -->
+<section id="payView" class="view" hidden></section>
+
 <!-- Pastki menyu -->
 <nav id="bottomNav" class="bottom-nav" aria-label="Menu">
   <button type="button" data-view="home" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="nav.home">Asosiy</span></button>
   <button type="button" data-view="sale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.2L21 7H6"/><path d="M12 9.5v3M10.5 11h3"/></svg><span data-i18n="nav.sale">Nasiya savdo</span></button>
+  <button type="button" data-view="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/><path d="m9 15.5 2 2 4-4"/></svg><span data-i18n="nav.pay">To'lovlar</span></button>
   <button type="button" data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true" ><path fill="currentColor" d="M4 20V10h3.5v10H4zm6.25 0V4h3.5v16h-3.5zM16.5 20v-7H20v7h-3.5z"/></svg><span data-i18n="stats.title">Statistika</span></button>
 </nav>
 
@@ -1172,6 +1214,14 @@
       </div>
         </div>
       </details>
+      <details class="set-item" name="settings" data-set="cur">
+        <summary><span class="si-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span><span class="si-label" data-i18n="cur.title">Valyuta</span><span class="si-val" id="valCur"></span><span class="si-chev"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
+        <div class="si-body">
+          <p data-i18n="cur.desc">Daftardagi barcha summalar shu valyutada ko'rsatiladi.</p>
+          <div class="cur-seg" id="curSeg" role="radiogroup" aria-label="Currency"><button type="button" data-cur-opt="UZS" role="radio"><b>UZS</b><small data-i18n="cur.UZS"></small></button><button type="button" data-cur-opt="USD" role="radio"><b>USD</b><small data-i18n="cur.USD"></small></button><button type="button" data-cur-opt="EUR" role="radio"><b>EUR</b><small data-i18n="cur.EUR"></small></button><button type="button" data-cur-opt="RUB" role="radio"><b>RUB</b><small data-i18n="cur.RUB"></small></button><button type="button" data-cur-opt="KZT" role="radio"><b>KZT</b><small data-i18n="cur.KZT"></small></button></div>
+          <p class="cur-note" data-i18n="cur.note"></p>
+        </div>
+      </details>
       <details class="set-item" name="settings" data-set="theme">
         <summary><span class="si-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span><span class="si-label" data-i18n="view.title">Mavzu</span><span class="si-val" id="valTheme"></span><span class="si-chev"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></summary>
         <div class="si-body">
@@ -1265,6 +1315,7 @@
 <script>
 const KEY = 'qaytar.v1';
 let db = load();
+if (CURS[db.settings.currency]) CUR = db.settings.currency;
 let currentId = null;
 let txKind = 'debt';
 let editingCustomer = null;
@@ -1286,7 +1337,12 @@ function load() {
 // O'zbekiston standarti: 1 000 000 (bo'shliq), kasr — vergul. Ko'p brauzerlarda 'uz' ma'lumoti to'liq emas,
 // shuning uchun bir xil qoidali 'ru-RU' ishlatiladi. Ingliz tilida xalqaro 1,000,000.
 const LOCALE = () => (LANG === 'en' ? 'en-US' : 'ru-RU');
-const fmtNum = (n) => Math.round(n).toLocaleString(LOCALE(), { maximumFractionDigits: 0 });
+// Pul: so'm/rubl/tenge — butun son; dollar/yevro — sent bilan (12,50).
+const fmtNum = (n) => {
+  const d = curDec(), v = d ? Math.round(n * 100) / 100 : Math.round(n);
+  return v.toLocaleString(LOCALE(), { minimumFractionDigits: d && v % 1 ? 2 : 0, maximumFractionDigits: d });
+};
+const rm = (v) => Math.round(v * 100) / 100; // suzuvchi vergul xatolarini (0.1+0.2) yo'qotish
 const parseQty = (s) => { const n = parseFloat(String(s).replace(',', '.').replace(/[^\d.]/g, '')); return n > 0 ? n : 0; };
 const qtyStr = (q) => (Math.round(q * 1000) / 1000).toLocaleString(LOCALE(), { maximumFractionDigits: 3 });
 const findProduct = (name) => db.products.find(p => p.name.trim().toLowerCase() === name.trim().toLowerCase());
@@ -1298,6 +1354,7 @@ function save() {
   render();
   if (window.qaytarAfterSave) window.qaytarAfterSave();
   if (window.qaytarSaleRefresh) window.qaytarSaleRefresh();
+  if (window.qaytarPayRefresh) window.qaytarPayRefresh();
   return true;
 }
 
@@ -1396,31 +1453,32 @@ function addMonthsISO(iso, n) {
 }
 // type: 'flat' — ustama butun muddat uchun (masalan, 12 oyga 20%); 'monthly' — oylik foiz (annuitet: har oy teng to'lov)
 function calcPlan({ base, months, rate, type, down, start }) {
-  base = Math.max(0, Math.round(base) || 0);
+  base = Math.max(0, rm(base) || 0);
   months = Math.max(1, Math.min(36, Math.round(months) || 1));
   rate = Math.max(0, +rate || 0);
-  down = Math.max(0, Math.min(base, Math.round(down) || 0));
+  down = Math.max(0, Math.min(base, rm(down) || 0));
   type = type === 'monthly' ? 'monthly' : 'flat';
   start = start || addMonthsISO(today(), 1);
   let markup, financed;
   if (type === 'monthly' && rate > 0) {
     const P = base - down, r = rate / 100;
-    financed = Math.round(P * r / (1 - Math.pow(1 + r, -months)) * months);
-    markup = financed - P;
+    financed = rm(P * r / (1 - Math.pow(1 + r, -months)) * months);
+    if (!curDec()) financed = Math.round(financed);
+    markup = rm(financed - P);
   } else {
-    markup = Math.round(base * rate / 100);
-    financed = base + markup - down;
+    markup = curDec() ? rm(base * rate / 100) : Math.round(base * rate / 100);
+    financed = rm(base + markup - down);
   }
-  const each = Math.floor(financed / months);
-  const schedule = Array.from({ length: months }, (_, i) => ({ date: addMonthsISO(start, i), amount: i === months - 1 ? financed - each * (months - 1) : each }));
-  return { months, rate, type, base, markup, down, total: base + markup, financed, start, schedule };
+  const f = curDec() ? 100 : 1, each = Math.floor(financed * f / months) / f;
+  const schedule = Array.from({ length: months }, (_, i) => ({ date: addMonthsISO(start, i), amount: i === months - 1 ? rm(financed - each * (months - 1)) : each }));
+  return { months, rate, type, base, markup, down, total: rm(base + markup), financed, start, schedule };
 }
 // Har bir nasiyadan qancha qolgani (to'lovlar eng eski nasiyadan boshlab yopiladi — FIFO)
 function debtLeftMap(c) {
   let paid = c.tx.filter(t => t.kind === 'pay').reduce((s, t) => s + t.amount, 0);
   const m = new Map();
   c.tx.filter(t => t.kind === 'debt').sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
-    .forEach(d => { const take = Math.min(paid, d.amount); paid -= take; m.set(d.id, d.amount - take); });
+    .forEach(d => { const take = Math.min(paid, d.amount); paid -= take; m.set(d.id, rm(d.amount - take)); });
   return m;
 }
 function planStatus(t, left) {
@@ -1478,7 +1536,7 @@ function planController(p, getBase, onChange) {
   const box = el('Plan');
   box.addEventListener('toggle', draw);
   box.addEventListener('input', (e) => {
-    if (e.target.id === p + 'PlanDown') { const n = parseAmount(e.target.value); e.target.value = n ? fmtNum(n) : ''; }
+    if (e.target.id === p + 'PlanDown') e.target.value = liveMoney(e.target.value);
     draw();
   });
   box.addEventListener('change', draw);
@@ -1578,14 +1636,31 @@ const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
 const today = () => isoLocal(new Date());
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = (n, lang) => fmtNum(n) + ' ' + tr('cur', null, lang);
+const fmt = (n, lang) => {
+  const c = CURS[CUR] || CURS.UZS, sym = curSym(lang), en = (lang || LANG) === 'en';
+  if (c.pre && en) return (n < 0 ? '−' : '') + sym + fmtNum(Math.abs(n));
+  return fmtNum(n) + ' ' + sym;
+};
 // uz/ru: 05.12.2026 (mintaqa standarti), en: 5 Dec 2026 (oy nomi bilan — chalkashlik bo'lmasligi uchun)
 const fmtDate = (d) => !d ? '' : LANG === 'en'
   ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
   : d.split('-').reverse().join('.');
-const parseAmount = (s) => Number(String(s).replace(/[^\d]/g, '')) || 0;
+// Kasr ajratgich: ingliz tilida nuqta, boshqalarida vergul yoki nuqta (oxirida 1–2 raqam bilan)
+const decRe = () => (LANG === 'en' ? /^(.*?)\.(\d{0,2})$/ : /^(.*?)[.,](\d{0,2})$/);
+const parseAmount = (s) => {
+  s = String(s);
+  const m = curDec() ? s.match(decRe()) : null;
+  const int = (m ? m[1] : s).replace(/[^\d]/g, '');
+  return Number(int + (m && m[2] ? '.' + m[2] : '')) || 0;
+};
+// Yozish paytida guruhlash: 1 000 000 (dollar/yevroda yozilayotgan kasr qismi saqlanadi)
+function liveMoney(v) {
+  const m = curDec() ? String(v).match(decRe()) : null;
+  if (m) { const i = Number(m[1].replace(/[^\d]/g, '')) || 0; return i.toLocaleString(LOCALE()) + (LANG === 'en' ? '.' : ',') + m[2]; }
+  const n = parseAmount(v); return n ? fmtNum(n) : '';
+}
 
-function balance(c) { return c.tx.reduce((s, t) => s + (t.kind === 'debt' ? t.amount : -t.amount), 0); }
+function balance(c) { return rm(c.tx.reduce((s, t) => s + (t.kind === 'debt' ? t.amount : -t.amount), 0)); }
 function lastActivity(c) { return c.tx.reduce((m, t) => (t.date > m ? t.date : m), c.created || ''); }
 // Eng yaqin ochiq muddat: qaytarilmagan nasiyalarning eng eskisi (FIFO)
 function unpaidDebts(c) {
@@ -1990,9 +2065,13 @@ document.querySelectorAll('.seg button[data-kind]').forEach(b => b.onclick = () 
 
 // Pul maydonlarida raqamlarni 1 000 000 ko'rinishida guruhlash
 document.querySelectorAll('[data-money]').forEach(inp => inp.addEventListener('input', () => {
-  const n = parseAmount(inp.value);
-  inp.value = n ? fmtNum(n) : '';
+  inp.value = liveMoney(inp.value);
 }));
+// Dollar/yevroda telefon klaviaturasida vergul ham chiqsin
+document.addEventListener('focusin', (e) => {
+  const t = e.target;
+  if (t.matches && t.matches('[data-money], #sqPrice, [id$="PlanDown"]')) t.inputMode = curDec() ? 'decimal' : 'numeric';
+});
 
 $('customerForm').onsubmit = (e) => {
   e.preventDefault();
@@ -2116,6 +2195,8 @@ $('dTx').onclick = (e) => {
 function refreshSettingValues() {
   if (!$('valLang')) return;
   $('valLang').innerHTML = flagSvg(LANG) + esc(LANGS[LANG]);
+  $('valCur').textContent = CUR + (CUR === 'UZS' ? '' : ' · ' + curSym());
+  document.querySelectorAll('[data-cur-opt]').forEach(b => { const on = b.dataset.curOpt === CUR; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('valTheme').textContent = tr('theme.' + (localStorage.getItem('qaytar.theme') || 'auto')) + (localStorage.getItem('qaytar.style') === 'flat' ? '' : ' · Glass');
   const pinOn = !!localStorage.getItem(PIN_KEY), bioOn = bioEnabled();
   $('valPin').textContent = tr(pinOn ? 'st.on' : 'st.off'); $('valPin').classList.toggle('on', pinOn);
@@ -2615,7 +2696,7 @@ $('importFile').onchange = async (e) => {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.customers)) throw new Error();
     if (!confirm(tr('import.confirm', { n: data.customers.length }))) return;
-    db = normalize(data); save(); refreshSettings(); closeSidebar(); toast(tr('t.restored'));
+    db = normalize(data); save(); loadCur(); applyLang(LANG); closeSidebar(); toast(tr('t.restored'));
   } catch { alert(tr('import.bad')); }
   e.target.value = '';
 };
@@ -2639,7 +2720,18 @@ function applyLang(l) {
   document.querySelectorAll('.month-select').forEach(fillMonthSelect);
   if (window.qaytarStatsRedraw) window.qaytarStatsRedraw();
   if (window.qaytarSaleRedraw) window.qaytarSaleRedraw();
+  if (window.qaytarPayRedraw) window.qaytarPayRedraw();
 }
+// --- Valyuta ---
+function loadCur() { CUR = CURS[db.settings.currency] ? db.settings.currency : 'UZS'; }
+$('curSeg').onclick = (e) => {
+  const b = e.target.closest('[data-cur-opt]'); if (!b || b.dataset.curOpt === CUR) return;
+  const next = b.dataset.curOpt;
+  if (db.customers.some(c => c.tx.length) && !confirm(tr('cur.confirm', { c: next }))) return;
+  db.settings.currency = next; if (!save()) return;
+  loadCur(); applyLang(LANG); toast(tr('t.saved'));
+};
+loadCur();
 $('langSeg').onclick = (e) => {
   const b = e.target.closest('[data-lang-opt]');
   if (b) applyLang(b.dataset.langOpt);
@@ -2655,8 +2747,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Brauzerdan ma'lumotlarni o'zi tozalab yubormaslikni so'rash
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
-<script src="stats.js?v=31"></script>
-<script src="sale.js?v=31"></script>
-<script src="tgbot.js?v=31"></script>
+<script src="stats.js?v=33"></script>
+<script src="sale.js?v=33"></script>
+<script src="pay.js?v=33"></script>
+<script src="tgbot.js?v=33"></script>
 </body>
 </html>
