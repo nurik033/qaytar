@@ -1,7 +1,7 @@
 // Qaytar — "Nasiya savdo" bo'limi: mijoz tanlanadi, mahsulotlar savatga qo'shiladi va bir bosishda nasiyaga yoziladi.
 // index.html dagi asosiy skript va stats.js dan keyin yuklanadi (db, tr, fmt, save, openDetail ... dan foydalanadi).
 (function () {
-  const S = { cust: null, cart: [], due: null, q: '', cq: '', done: null };
+  const S = { cust: null, cart: [], due: null, q: '', cq: '', done: null, rf: 'all', rn: 20 };
   const DUE_DAYS = ['7', '30', 'm3', 'm6', 'm12', ''];
   const DUE_KEYS = { '3': 'chip.3d', '7': 'chip.1w', '14': 'chip.2w', '30': 'chip.1m', m3: 'chip.3m', m6: 'chip.6m', m12: 'chip.12m', '': 'chip.none' };
   let salePlan = null;
@@ -54,6 +54,19 @@
           <div id="saleDone"></div>
         </aside>
       </div>
+      <section class="sale-card recent-card" id="saleRecentCard">
+        <div class="recent-head">
+          <h3>${tr('sale.recent')}</h3>
+          <div class="chips" id="saleRecentF" style="margin:0">
+            <button type="button" data-rf="today">${tr('badge.today')}</button>
+            <button type="button" data-rf="week">${tr('sale.recent.week')}</button>
+            <button type="button" data-rf="month">${tr('sale.recent.month')}</button>
+            <button type="button" data-rf="all">${tr('per.all')}</button>
+          </div>
+        </div>
+        <p class="recent-sum" id="saleRecentSum"></p>
+        <div id="saleRecent"></div>
+      </section>
       <div class="sale-bar" id="saleBar" hidden>
         <span id="saleBarInfo"></span>
         <button type="button" class="primary" id="saleBarGo">${tr('sale.checkout')}</button>
@@ -150,6 +163,27 @@
       <button type="button" class="small" id="saleOpenProfile">${tr('sale.openProfile')}</button></div>` : '';
   }
 
+
+  // ---------- Barcha nasiyalar (savdodan ham, mijoz profilidan ham) ----------
+  function renderRecent() {
+    const box = $('saleRecent'); if (!box) return;
+    const td = today();
+    const from = { today: td, week: addDays(-6), month: addDays(-29), all: '' }[S.rf] || '';
+    const all = db.customers.flatMap(c => c.tx.filter(t => t.kind === 'debt' && t.date >= from).map(t => ({ c, t })))
+      .sort((a, b) => b.t.date.localeCompare(a.t.date) || (b.t.ts || 0) - (a.t.ts || 0));
+    document.querySelectorAll('#saleRecentF [data-rf]').forEach(b => b.classList.toggle('on', b.dataset.rf === S.rf));
+    const sum = all.reduce((s, x) => s + x.t.amount, 0);
+    $('saleRecentSum').textContent = all.length ? tr('sale.recent.sum', { n: all.length, v: fmt(sum) }) : '';
+    if (!all.length) { box.innerHTML = `<div class="empty small">${tr('sale.recent.empty')}</div>`; return; }
+    box.innerHTML = all.slice(0, S.rn).map(({ c, t }) => {
+      const what = t.items && t.items.length ? itemsText(t.items) : t.note || '';
+      return `<button type="button" class="recent-row" data-rcid="${c.id}">
+        ${avatarHtml(c)}
+        <span class="recent-main"><b>${esc(c.name)}</b><small>${fmtDate(t.date)}${what ? ' · ' + esc(what) : ''}</small></span>
+        <span class="recent-amt">+${fmt(t.amount)}${t.plan ? `<small>${esc(planChip(t.plan))}</small>` : ''}</span>
+      </button>`;
+    }).join('') + (all.length > S.rn ? `<button type="button" class="small recent-more" id="saleRecentMore">${tr('sale.recent.more', { n: all.length - S.rn })}</button>` : '');
+  }
   // ---------- Rasmiylashtirish ----------
   function submit() {
     const c = cust();
@@ -166,8 +200,8 @@
     if (!save()) { c.tx.pop(); return; }
     if (window.qaytarTgNotify) window.qaytarTgNotify(c, tx);
     S.done = { cid: c.id, msg: tr('sale.done', { name: c.name, v: fmt(amount) }) };
-    S.cart = []; $('saleNote').value = ''; if (salePlan) salePlan.reset();
-    renderCust(); renderProds(); renderCart();
+    S.cart = []; S.cust = null; S.cq = ''; $('saleNote').value = ''; if (salePlan) salePlan.reset();
+    renderCust(); renderProds(); renderCart(); renderRecent();
     toast(tr('t.debtSaved'));
   }
 
@@ -206,6 +240,9 @@
       if (t.id === 'saleClear') { S.cart = []; S.done = null; renderProds(); renderCart(); return; }
       if (t.id === 'saleBarGo') { $('saleCart').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (t.id === 'saleOpenProfile' && S.done) { openDetail(S.done.cid); return; }
+      if (t.dataset.rf) { S.rf = t.dataset.rf; S.rn = 20; renderRecent(); return; }
+      if (t.id === 'saleRecentMore') { S.rn += 20; renderRecent(); return; }
+      if (t.dataset.rcid) { openDetail(t.dataset.rcid); return; }
     });
   }
   function quickAdd() {
@@ -229,9 +266,11 @@
       btn.innerHTML = `${CHECK}<span>${tr('sale.submit')}${amt ? ' · ' + fmt(amt) : ''}</span>`;
     });
     salePlan.reset();
-    renderCust(); renderProds(); renderCart();
+    renderCust(); renderProds(); renderCart(); renderRecent();
   }
   window.qaytarSale = { show };
+  // Boshqa joyda (masalan, mijoz profilida) yozilgan nasiya ham shu ro'yxatda darhol ko'rinsin
+  window.qaytarSaleRefresh = () => { if ($('saleView').hidden || !$('saleRecent')) return; renderRecent(); if (!cust() && $('saleCustList')) renderCustList(); };
   // Til almashganda yoki ma'lumot o'zgarganda — ochiq bo'lsa qayta chizish
   window.qaytarSaleRedraw = () => { if (!$('saleView').hidden) { const q = S.q; show(); if (q) { $('saleProdSearch').value = q; } } };
 })();
