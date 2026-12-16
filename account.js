@@ -92,8 +92,8 @@
         <form id="authForm" novalidate>
           ${field('auEmail', 'acc.email', 'email', 'username', resetEmail || localStorage.getItem(LAST) || '')}
           <div class="auth-err" id="auErr" role="alert">${esc(note)}</div>
-          <button type="submit" class="primary auth-go" data-via="tg">${tr('acc.reset.tg')}</button>
-          ${emailOn ? `<button type="submit" class="auth-go" data-via="email">${tr('acc.reset.email')}</button>` : ''}
+          ${emailOn ? `<button type="submit" class="primary auth-go" data-via="email">${tr('acc.reset.email')}</button>` : ''}
+          <button type="submit" class="${emailOn ? '' : 'primary '}auth-go" data-via="tg">${tr('acc.reset.tg')}</button>
         </form>
         <button type="button" class="auth-link" data-av="login">${tr('acc.back')}</button>`;
     } else if (view === 'reset2') {
@@ -137,7 +137,7 @@
   });
   scr.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const via = (e.submitter && e.submitter.dataset.via) || 'tg';
+    const via = (e.submitter && e.submitter.dataset.via) || (emailOn ? 'email' : 'tg');
     note = ''; const er = $a('auErr'); if (er) er.textContent = '';
     if (view === 'login' || view === 'register') {
       const email = normEmail($a('auEmail').value), pass = $a('auPass').value;
