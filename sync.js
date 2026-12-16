@@ -1,8 +1,5 @@
-// Qaytar — daftarni sinxronlash (telefondagi ilova ↔ Telegram ichidagi Qaytar).
-// Daftar (rasmlarsiz) Qaytar bot serveriga saqlanadi:
-//  • telefondagi ilova — "Telegram'ga ulash" bergan maxfiy kalit bilan;
-//  • Telegram ichidagisi — Telegram imzolagan initData bilan.
-// Ikkalasi bitta foydalanuvchiga tushadi, shuning uchun bitta daftarni ko'radi.
+// Qaytar — daftarni sinxronlash. Daftar (rasmlarsiz) hisobga (account.js) saqlanadi:
+// qaysi qurilmada kirilsa ham — telefon yoki kompyuter — bitta daftar ko'rinadi.
 // Har o'zgarish bir necha soniyadan keyin yuboriladi; ilova ochilganda va har daqiqada yangisi olinadi.
 (function () {
   const SERVER = (window.QAYTAR_BOT_SERVER_OVERRIDE || (typeof QAYTAR_BOT_SERVER !== 'undefined' ? QAYTAR_BOT_SERVER : '') || '').replace(/\/+$/, '');
@@ -12,14 +9,9 @@
   let state = { st: 'idle', at: +localStorage.getItem(AT) || 0 };
 
   function auth() {
-    const W = window.Telegram && window.Telegram.WebApp;
-    if (W && W.initData) return { initData: W.initData };
-    try {
-      const c = JSON.parse(localStorage.getItem('qaytar.tg') || 'null');
-      if (c && c.mode === 'shared' && c.key) return { key: c.key };
-    } catch (e) {}
-    return null;
+    try { const a = JSON.parse(localStorage.getItem('qaytar.auth') || 'null'); return a && a.token ? { token: a.token } : null; } catch (e) { return null; }
   }
+  function lost() { setState('off'); if (window.qaytarAuthLost) window.qaytarAuthLost(); }
   async function api(path, body) {
     const res = await fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -42,7 +34,6 @@
     if (db.settings.shopLogo) { data.settings = data.settings || {}; if (!data.settings.shopLogo) data.settings.shopLogo = db.settings.shopLogo; }
     return data;
   }
-  const ownBot = () => { try { const c = JSON.parse(localStorage.getItem('qaytar.tg') || 'null'); return !!(c && c.mode !== 'shared'); } catch (e) { return false; } };
   const isEmpty = () => !db.customers.length && !db.products.length;
   const dirty = () => localStorage.getItem(DIRTY) === '1';
   const ver = () => +localStorage.getItem(VER) || 0;
@@ -67,7 +58,7 @@
     let next = null;
     try {
       const r = await api('/sync/get', { ...a, since: ver() });
-      if (r.status === 401) { setState('off'); return; }
+      if (r.status === 401) { lost(); return; }
       if (!r.ok) throw new Error(r.error);
       if (r.data && r.v !== ver()) {
         const unsure = (dirty() || !ver()) && !isEmpty();
@@ -91,7 +82,7 @@
       const r = await api('/sync/put', { ...a, base: ver(), force: !!force, data: JSON.stringify(stripPhotos(db)) });
       if (r.status === 409) next = () => pull(true);   // boshqa qurilma yangiroq yozgan
       else if (r.status === 413) setState('big');
-      else if (r.status === 401) setState('off');
+      else if (r.status === 401) lost();
       else if (!r.ok) throw new Error(r.error);
       else { if (g === gen) localStorage.removeItem(DIRTY); synced(r.v); }
     } catch (e) { setState('err'); }
@@ -129,12 +120,20 @@
     if (!el) { el = document.createElement('div'); el.id = 'cloudStat'; el.className = 'cloud-stat'; body.prepend(el); }
     const st = auth() ? state.st : 'off';
     const t = state.at ? new Date(state.at).toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-    const line = { saving: tr('cloud.saving'), err: tr('cloud.err'), big: tr('cloud.big'), off: ownBot() ? tr('cloud.offOwn', { d: tr('tg.disconnect') }) : tr('cloud.off'), ok: tr('cloud.ok', { t }), idle: state.at ? tr('cloud.ok', { t }) : tr('cloud.wait') }[st];
+    const line = { saving: tr('cloud.saving'), err: tr('cloud.err'), big: tr('cloud.big'), off: tr('cloud.off'), ok: tr('cloud.ok', { t }), idle: state.at ? tr('cloud.ok', { t }) : tr('cloud.wait') }[st];
     el.className = 'cloud-stat ' + st;
     el.innerHTML = `<b>${tr('cloud.title')}</b><span>${esc(line)}</span>${st === 'off' ? '' : `<small>${tr('cloud.note')}</small>`}`;
   }
   window.qaytarCloudDraw = drawStatus;
 
-  // Telegram ichida — tg.js Telegram kutubxonasi yuklangach boshlaydi; oddiy ilovada — darhol
-  if (!document.documentElement.classList.contains('in-tg')) window.qaytarSyncStart();
+  // Hisobdan chiqishdan oldin: kutib turgan o'zgarishlarni yuborish. true — hammasi serverda.
+  window.qaytarSyncFlush = async () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    for (let i = 0; i < 3 && dirty(); i++) {
+      for (let w = 0; busy && w < 50; w++) await new Promise(r => setTimeout(r, 100));
+      await push();
+    }
+    return !dirty() || isEmpty();
+  };
+  // Boshlashni account.js qiladi (hisobga kirilgach)
 })();
