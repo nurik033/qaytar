@@ -66,13 +66,23 @@
     cs.forEach(c => repayInfo(c).forEach(x => {
       if (x.closed) { if (x.closed >= from) closedDays.push(daysBetween(x.d.date, x.closed)); return; }
       if (x.left <= 0) return;
-      let k = 'none';
-      if (x.d.due) {
-        const late = -daysUntil(x.d.due);
-        k = late <= 0 ? 'ok' : late <= 7 ? 'd7' : late <= 30 ? 'd30' : 'd31';
-        if (late > 0) { overdueSum += x.left; overdueCust.add(c.id); }
+      // Bo'lib to'lashda har bir to'lanmagan oy o'z sanasi bilan, oddiy nasiyada bitta umumiy muddat
+      let parts = [{ due: x.d.due, left: x.left }];
+      if (x.d.plan && x.d.plan.schedule) {
+        const paid = x.d.amount - x.left; let cum = 0;
+        parts = x.d.plan.schedule.map(s => { cum += s.amount; return { due: s.date, left: Math.min(s.amount, Math.max(0, cum - paid)) }; }).filter(p => p.left > 0);
       }
-      aging[k][0] += x.left; aging[k][1]++;
+      const seen = new Set();
+      parts.forEach(p => {
+        let k = 'none';
+        if (p.due) {
+          const late = -daysUntil(p.due);
+          k = late <= 0 ? 'ok' : late <= 7 ? 'd7' : late <= 30 ? 'd30' : 'd31';
+          if (late > 0) { overdueSum += p.left; overdueCust.add(c.id); }
+        }
+        aging[k][0] += p.left;
+        if (!seen.has(k)) { seen.add(k); aging[k][1]++; }   // bitta nasiya har guruhda bir marta sanaladi
+      });
     }));
     const avgDays = closedDays.length ? Math.round(closedDays.reduce((a, b) => a + b, 0) / closedDays.length) : null;
 
