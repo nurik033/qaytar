@@ -7,8 +7,10 @@
 //  • Google orqali kirish: accounts.google.com → server (id_token tekshiriladi) → ilovaga #gauth=<kod> bilan qaytadi.
 (function () {
   const SERVER = (window.QAYTAR_BOT_SERVER_OVERRIDE || (typeof QAYTAR_BOT_SERVER !== 'undefined' ? QAYTAR_BOT_SERVER : '') || '').replace(/\/+$/, '');
-  const AUTH = 'qaytar.auth', LAST = 'qaytar.lastEmail', GNONCE = 'qaytar.gnonce';
-  const KEEP = ['qaytar.lang', 'qaytar.theme', 'qaytar.style', LAST];
+  const AUTH = 'qaytar.auth', LAST = 'qaytar.lastEmail', GNONCE = 'qaytar.gnonce', PWHIDE = 'qaytar.pwHide';
+  // Versiya bitta joydan olinadi: index.html dagi account.js?v=NN
+  const APP_VER = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [])[1] || '';
+  const KEEP = ['qaytar.lang', 'qaytar.theme', 'qaytar.style', LAST, PWHIDE];
   const root = document.documentElement;
   const $a = (id) => document.getElementById(id);
 
@@ -62,6 +64,23 @@
   function field(id, label, type, ac, val) {
     return `<div class="field"><label for="${id}">${tr(label)}</label><input id="${id}" type="${type}" autocomplete="${ac}" ${type === 'email' ? 'inputmode="email" autocapitalize="off" spellcheck="false"' : ''} value="${esc(val || '')}"></div>`;
   }
+  // Parol maydoni: yozilayotgan parol ko'rinib turadi, ko'z tugmasi bilan yashirish mumkin (tanlov eslab qolinadi)
+  const pwHidden = () => localStorage.getItem(PWHIDE) === '1';
+  const eyeSvg = (hidden) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hidden ? '' : '<path d="M4 4l16 16"/>'}</svg>`;
+  function pwField(id, label, ac) {
+    const h = pwHidden();
+    return `<div class="field"><label for="${id}">${tr(label)}</label><div class="pw-wrap"><input id="${id}" data-pw type="${h ? 'password' : 'text'}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" value=""><button type="button" class="pw-eye" aria-label="${tr(h ? 'acc.pwShow' : 'acc.pwHide')}" title="${tr(h ? 'acc.pwShow' : 'acc.pwHide')}">${eyeSvg(h)}</button></div></div>`;
+  }
+  function pwApply(forceHide) {
+    const h = pwHidden();
+    document.querySelectorAll('input[data-pw]').forEach(i => { i.type = h || forceHide ? 'password' : 'text'; });
+    document.querySelectorAll('.pw-eye').forEach(b => { const t = tr(h ? 'acc.pwShow' : 'acc.pwHide'); b.title = t; b.setAttribute('aria-label', t); b.innerHTML = eyeSvg(h); });
+  }
+  document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.pw-eye')) e.preventDefault(); });   // klaviatura yopilib ketmasin
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('.pw-eye')) return;
+    localStorage.setItem(PWHIDE, pwHidden() ? '0' : '1'); pwApply();
+  });
   function draw() {
     const localN = (typeof db !== 'undefined' && db.customers) ? db.customers.length : 0;
     let body = '';
@@ -78,8 +97,8 @@
         </div>
         <form id="authForm" novalidate>
           ${field('auEmail', 'acc.email', 'email', 'username', resetEmail || localStorage.getItem(LAST) || '')}
-          ${field('auPass', 'acc.pass', 'password', reg ? 'new-password' : 'current-password')}
-          ${reg ? field('auPass2', 'acc.pass2', 'password', 'new-password') : ''}
+          ${pwField('auPass', 'acc.pass', reg ? 'new-password' : 'current-password')}
+          ${reg ? pwField('auPass2', 'acc.pass2', 'new-password') : ''}
           <div class="auth-err" id="auErr" role="alert">${esc(note)}</div>
           <button type="submit" class="primary auth-go" id="auGo">${tr(reg ? 'acc.btn.reg' : 'acc.btn.login')}</button>
         </form>
@@ -102,8 +121,8 @@
         <p class="auth-note ok">${resetVia === 'email' ? tr('acc.reset.sentEmail', { e: esc(resetEmail) }) : tr('acc.reset.sentTg')}</p>
         <form id="authForm" novalidate>
           <div class="field"><label for="auCode">${tr('acc.code')}</label><input id="auCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
-          ${field('auPass', 'acc.newPass', 'password', 'new-password')}
-          ${field('auPass2', 'acc.pass2', 'password', 'new-password')}
+          ${pwField('auPass', 'acc.newPass', 'new-password')}
+          ${pwField('auPass2', 'acc.pass2', 'new-password')}
           <div class="auth-err" id="auErr" role="alert">${esc(note)}</div>
           <button type="submit" class="primary auth-go">${tr('acc.reset.save')}</button>
         </form>
@@ -112,6 +131,7 @@
     scr.innerHTML = `<div class="auth-card">
       <div class="auth-logo"><h1>Qaytar</h1><p>${tr(view === 'register' ? 'acc.sub_reg' : 'acc.sub_login')}</p></div>
       ${body}
+      ${APP_VER ? `<p class="app-ver">${tr('app.ver', { v: APP_VER })}</p>` : ''}
     </div>`;
   }
   function show(v, msg) {
@@ -127,6 +147,7 @@
     scr.querySelectorAll('.auth-go').forEach(b => { b.disabled = on; });
     const go = scr.querySelector('.auth-go.primary');
     if (go) go.classList.toggle('loading', on);
+    pwApply(on);   // yuborilayotganda yashirin: brauzer parolni saqlashni taklif qila olsin
   }
 
   scr.addEventListener('click', (e) => {
@@ -225,6 +246,7 @@
         });
       });
     }
+    const ver = $a('appVer'); if (ver) ver.textContent = APP_VER ? 'Qaytar · ' + tr('app.ver', { v: APP_VER }) : '';
     const a = getAuth();
     el.querySelector('.si-label').textContent = tr('acc.title');
     $a('valAcct').textContent = a ? a.email : '';
@@ -234,8 +256,8 @@
       <p>${tr(a.tg ? 'acc.tgOn' : 'acc.tgOff')}</p>
       <details class="acct-pw"><summary>${tr(a.hasPass === false ? 'acc.setPw' : 'acc.changePw')}</summary>
         <form id="pwForm" novalidate>
-          ${a.hasPass === false ? `<p>${tr('acc.setPwNote')}</p>` : `<div class="field"><label for="pwOld">${tr('acc.oldPass')}</label><input id="pwOld" type="password" autocomplete="current-password"></div>`}
-          <div class="field"><label for="pwNew">${tr('acc.newPass')}</label><input id="pwNew" type="password" autocomplete="new-password"></div>
+          ${a.hasPass === false ? `<p>${tr('acc.setPwNote')}</p>` : pwField('pwOld', 'acc.oldPass', 'current-password')}
+          ${pwField('pwNew', 'acc.newPass', 'new-password')}
           <div class="auth-err" id="pwErr" role="alert"></div>
           <div class="actions" style="margin:0"><button type="submit" class="primary" id="pwGo">${tr(a.hasPass === false ? 'acc.setPw' : 'acc.changePw')}</button></div>
         </form>
